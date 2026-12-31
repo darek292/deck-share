@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck Share · Back 4 Blood</title>
+<style>* { box-sizing:border-box }
+:root {
+  color-scheme:dark;
+  --paper:#f7f4e9;
+  --muted:#a6aaa9;
+  --line:#34393a;
+  --gold:#ffcb59;
+  --panel:#1a1f21;
+  --head:Bahnschrift,"Arial Narrow","Roboto Condensed",Arial,sans-serif;
+  font:15px/1.4 "Segoe UI",Arial,sans-serif;
+  background:#101416;
+  color:var(--paper);
+}
+body { margin:0; background:radial-gradient(ellipse at 15% 0%,#252b2b,transparent 800px) }
+button,input,select,textarea { font:inherit; color:inherit; border:0; background:none }
+button,select { cursor:pointer }
+button { border-radius:6px; font-weight:600; padding:9px 14px; transition:background .15s,color .15s }
+button:hover:not(:disabled) { background:#ffffff15 }
+button:disabled { opacity:.4; cursor:default }
+:focus-visible { outline:2px solid var(--gold); outline-offset:3px }
+.light,.primary { background:#313739; border:1px solid #414749 }
+.light:hover:not(:disabled) { background:#41484b }
+.primary { background:var(--gold); color:#171913; border-color:transparent }
+.primary:hover:not(:disabled) { background:#ffdd90 }
+header {
+  position:sticky; top:0; z-index:3; display:flex; justify-content:space-between; align-items:center;
+  background:#131719; border-bottom:1px solid var(--line); padding:0 3.1vw; height:78px;
+}
+.brand,h1,h2,.card b,#name { font-family:var(--head); text-transform:uppercase; font-weight:800 }
+.brand { display:flex; align-items:center; gap:15px; font-size:25px; letter-spacing:-.7px }
+.brand i { background:var(--gold); width:24px; height:29px; border-radius:3px; transform:skew(-12deg); box-shadow:5px 0 #131719,9px 0 var(--gold),13px 0 #131719,16px 0 var(--gold); margin-right:10px }
+.brand i:before { content:""; position:absolute; inset:6px; background:#151719; clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%) }
+nav,.actions,.filters,#categories,.title,.summary,.deck-actions,.row-actions { display:flex; align-items:center; gap:8px }
+nav { background:#090c0d; border-radius:8px; padding:4px; gap:2px }
+nav button { color:var(--muted); min-width:100px }
+nav button[aria-pressed=true] { color:var(--gold); background:#343431 }
+#saved-count { color:var(--gold); margin-left:4px }
+main { display:grid; grid-template-columns:clamp(300px,24vw,380px) minmax(0,1fr); gap:2.4vw; max-width:1770px; padding:30px 3.1vw; margin:auto }
+#editor { grid-column:1; grid-row:1 }
+.collection { grid-column:2; min-width:0 }
+#scope { font-size:14px; padding:11px 6px }
+h1,h2 { font-size:30px; margin:0; letter-spacing:-.6px }
+.title { margin:0 0 20px; gap:14px }
+#count { color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums }
+.search { display:flex; align-items:center; gap:10px; background:#111516; margin-left:auto; border:1px solid #454b4c; border-radius:6px; padding:0 12px; width:min(42%,330px) }
+.search:before { content:""; width:13px; height:13px; border-radius:50%; border:2px solid var(--muted); flex-shrink:0 }
+.search:after { content:""; width:8px; height:2px; background:var(--muted); position:absolute; transform:translate(12px,7px) rotate(45deg) }
+.search input { min-width:0; width:100%; padding:11px 0 }
+.search:focus-within { border-color:var(--gold) }
+input::placeholder,textarea::placeholder { color:#989d9d }
+.filters { margin-bottom:22px; flex-wrap:wrap; font-size:14px }
+#categories { margin-right:auto; gap:4px; flex-wrap:wrap }
+#categories button { color:#bdc3c4; padding:7px 12px }
+#categories button[aria-pressed=true] { background:var(--gold); color:#171913 }
+select { background:var(--panel); border:1px solid var(--line); padding:8px; border-radius:6px }
+#grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(212px,1fr)); gap:18px }
+.card {
+  position:relative; isolation:isolate; border-radius:9px; background:#242827; overflow:hidden;
+  min-height:330px; box-shadow:0 4px 10px #0003; --color:#ffcb59;
+}
+.card img,.detail img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 38%; z-index:-2 }
+.detail:before { content:""; position:absolute; inset:0; background:linear-gradient(#080a0bd9, transparent 30%,transparent 46%,#090d0edb 76%,#090d0e 100%); z-index:-1 }
+.card .pick { padding:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:stretch; text-align:left; border-radius:inherit; border:1px solid #ffffff25; border-bottom:3px solid var(--color); line-height:1.1; background:#191d20; overflow:hidden }
+.card .pick:hover { background:#232a2d; border-color:var(--gold) }
+.card .pick:focus-visible { outline-offset:-4px }
+.illustration { position:relative; isolation:isolate; display:block; aspect-ratio:1.55; padding:14px 12px; background:#101416 }
+.illustration img { object-position:50% 38% }
+.illustration:after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(#080a0bbf,transparent 38%,transparent 65%,#090d0e66) }
+.card-label { padding:11px 13px 9px; display:flex; flex-direction:column; gap:5px; background:#0d1012; border-top:2px solid var(--color) }
+.card b { font-size:clamp(17px,1.3vw,21px); letter-spacing:-.2px; text-wrap:balance }
+.card small { color:var(--color); font-size:11px; letter-spacing:1.25px; text-transform:uppercase }
+.effects { padding:11px 13px 27px; font-size:14px; font-weight:400; color:#d0d5d3; line-height:1.38; white-space:pre-line; text-wrap:pretty; overflow-wrap:anywhere }
+.effects strong { font-weight:700; color:#fff }
+.card .info { bottom:2px; right:4px }
+.card .pick:hover .effects { color:#eef2ee }
+.affinity { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:var(--color); text-shadow:0 1px 5px #000 }
+.affinity:before { content:""; display:block; width:10px; height:10px; transform:rotate(45deg); background:var(--color); border-radius:1px }
+.card .affinity { margin-bottom:auto }
+.add { position:absolute; right:10px; top:10px; border-radius:50%; background:#101314b8; border:1px solid #ffffff52; width:27px; height:27px; display:grid; place-content:center; font:22px Arial }
+.card .pick:hover .add,.card.chosen .add { background:var(--gold); color:#141617; border-color:var(--gold) }
+.card.chosen .pick { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold) }
+.card.chosen .illustration { outline:1px solid var(--gold); outline-offset:-1px }
+.info { position:absolute; right:5px; bottom:3px; padding:7px; color:#d4d8d8 }
+.info:before { content:"i"; border:1px solid; border-radius:50%; display:grid; place-content:center; width:16px; height:16px; font:600 12px Georgia }
+aside {
+  align-self:start; position:sticky; top:100px; max-height:calc(100dvh - 122px); display:flex;
+  flex-direction:column; border:1px solid #3d4344; border-radius:12px; background:var(--panel); box-shadow:0 12px 30px #0004;
+}
+.deck-head { padding:19px 18px 12px }
+#name { width:100%; font-size:22px; padding:0 0 5px; border-bottom:1px solid #424848; text-transform:none }
+#name:focus { outline:0; border-color:var(--gold) }
+.summary { margin-top:10px; font-size:13px; color:var(--muted); gap:6px }
+#size { color:var(--paper); white-space:nowrap }
+#meter { display:flex; flex:1; gap:3px; margin:0 5px }
+#meter i { height:8px; flex:1; background:#3a4041; border-radius:1px }
+.summary button { padding:5px; font-size:12px }
+#slots { overflow:auto; margin:0; padding:2px 14px 6px; list-style:none; scrollbar-width:thin; min-height:0 }
+#slots li { display:flex; align-items:center; gap:8px; min-height:clamp(29px,calc((100dvh - 380px)/15),44px); font-size:13px; border-radius:5px; margin-bottom:4px; padding:0 8px; background:#212729; border:1px solid #ffffff0c }
+#slots .blank { color:#727d7e; background:#131819; border:1px dashed #343c3e; font-size:12px }
+#slots .number { width:17px; text-align:center; color:#acb2b2; font-size:11px; font-variant-numeric:tabular-nums }
+#slots .filled { border-left:3px solid var(--color); padding-left:6px; cursor:grab }
+#slots .filled:hover { background:#303638 }
+#slots img { width:29px; height:25px; object-fit:cover; border-radius:3px }
+#slots .filled:has(.move:focus) .move { opacity:1 }
+.card b { padding-right:2px }
+#slots button { padding:3px 5px; line-height:1.3 }
+#slots .slot-name { text-align:left; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#slots .remove { font-size:18px; color:#b7b7b7 }
+#slots .move { opacity:0; font-size:12px }
+#slots li:hover .move,#slots li:focus-within .move { opacity:1 }
+#slots .drop { outline:2px solid var(--gold) }
+.deck-actions { padding:12px 16px 16px; border-top:1px solid var(--line) }
+.deck-actions button { flex:1; padding:12px 6px }
+#close-deck,#open-deck { display:none }
+dialog { padding:0; border-radius:14px; background:var(--panel); color:inherit; border:1px solid #4d5658; width:min(94vw,560px); max-height:86dvh; box-shadow:0 18px 100px #000a }
+dialog::backdrop { background:#050707bb; backdrop-filter:blur(5px) }
+#content { padding:28px }
+#close,#close-deck { position:absolute; right:12px; top:10px; font-size:24px; padding:4px 12px; z-index:1 }
+dialog h2 { font-size:25px; padding-right:25px }
+dialog p { color:#c6ccca; line-height:1.65; white-space:pre-line }
+textarea { width:100%; resize:vertical; padding:12px; border:1px solid #4a5254; background:#101416; border-radius:5px; margin:14px 0; font:14px/1.6 Consolas,monospace }
+#message { color:#ffae79; margin:8px 0 }
+.detail { margin:-28px -28px 18px; position:relative; isolation:isolate; height:245px; display:flex; flex-direction:column; justify-content:flex-end; padding:25px }
+.detail .affinity { margin-bottom:6px }
+.detail img { object-position:50% 35% }
+.detail h2 { font-size:32px }
+.row-actions { justify-content:flex-end; flex-wrap:wrap; margin-top:18px }
+.saved { display:flex; align-items:center; gap:5px; border-bottom:1px solid var(--line); padding:10px 0 }
+.saved .load { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere }
+.saved small { display:block; color:var(--muted); font-weight:400 }
+#toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:8; padding:12px 20px; width:max-content; max-width:94vw; border-radius:8px; background:var(--paper); color:#121719; box-shadow:0 6px 18px #0006; font-weight:600 }
+@media (max-width:1100px) {
+  #grid { grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:12px }
+  main { padding:24px 2vw; gap:2vw }
+  .card b { font-size:16px }
+  #categories button { padding:7px }
+  .effects { font-size:13px }
+}
+@media (max-width:850px) {
+  header { height:auto; padding:12px 4vw; flex-wrap:wrap; gap:12px }
+  .brand { font-size:20px }
+  nav { order:3; width:100% }
+  nav button { flex:1; min-width:0; padding:8px 5px }
+  main { display:block; padding:20px 4vw 85px }
+  aside { display:none }
+  aside.visible { display:flex; position:fixed; z-index:5; inset:0; max-height:none; border-radius:0 }
+  #name { width:88% }
+  #close-deck { display:block }
+  #open-deck { display:block; position:fixed; bottom:16px; left:50%; transform:translateX(-50%); box-shadow:0 6px 20px #000a; width:220px }
+  #slots .move { opacity:1 }
+  #slots li { min-height:42px }
+  .deck-actions { padding-bottom:calc(15px + env(safe-area-inset-bottom)) }
+}
+@media (max-width:570px) {
+  .actions { gap:3px; font-size:13px }
+  .actions button { padding:8px }
+  .brand { font-size:17px; gap:8px }
+  .brand i { height:22px; width:18px }
+  .title { flex-wrap:wrap; gap:8px }
+  h1 { font-size:25px }
+  .search { flex:1; min-width:0; margin:0 }
+  .title:before { content:""; order:1; flex-basis:100%; height:0 }
+  .search,#scope { order:2 }
+  #categories { width:100%; justify-content:space-between; font-size:12px }
+  #categories button { padding:6px 4px }
+  .filters select { flex:1; font-size:13px }
+  #grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .card b { font-size:16px }
+  .card { min-height:0 }
+  .illustration { aspect-ratio:1.33; padding:12px 9px }
+  .card-label { padding:9px }
+  .effects { padding:9px 10px 28px; font-size:13px }
+  .card .affinity { font-size:11px }
+  .add { top:7px; right:7px; width:24px; height:24px }
+  #content { padding:22px }
+  .detail { margin:-22px -22px 15px }
+  #toast { bottom:75px }
+}
+@media (max-width:370px) {
+  #grid { grid-template-columns:1fr }
+  .effects { font-size:15px }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i aria-hidden="true"></i>Deck Share</div>
+  <nav id="modes" aria-label="Deck type">
+    <button data-mode="0">Campaign</button><button data-mode="2">Training</button><button data-mode="1">Swarm</button>
+  </nav>
+  <div class="actions">
+    <button id="library">My decks <span id="saved-count"></span></button>
+    <button id="paste" class="light">Paste ID</button>
+  </div>
+</header>
+<main>
+  <section class="collection">
+    <div class="title"><h1>Card library</h1><span id="count"></span>
+      <label class="search"><input type="search" id="search" autocomplete="off" placeholder="Search names and effects" aria-label="Search cards or effects"></label>
+      <select id="scope" aria-label="Search in"><option value="all">All text</option><option value="description">Effects</option><option value="name">Names</option></select>
+    </div>
+    <div class="filters">
+      <div id="categories" aria-label="Card category"></div>
+      <select id="affinity" aria-label="Affinity">
+        <option value="">All affinities</option><option>Reflex</option><option>Discipline</option><option>Brawn</option><option>Fortune</option>
+      </select>
+      <select id="sort" aria-label="Sort cards">
+        <option value="name">Name A–Z</option><option value="category">Category</option><option value="affinity">Affinity</option>
+      </select>
+    </div>
+    <div id="grid"></div>
+    <p id="empty" hidden>No matching cards. <button id="reset">Clear filters</button></p>
+  </section>
+  <aside id="editor">
+    <div class="deck-head">
+      <input id="name" aria-label="Deck name" placeholder="Untitled deck" maxlength="50" autocomplete="off">
+      <button id="close-deck" aria-label="Close deck">×</button>
+      <div class="summary"><strong id="size"></strong><div id="meter"></div>
+        <button id="undo" disabled>Undo</button><button id="clear">Clear</button>
+      </div>
+    </div>
+    <ol id="slots"></ol>
+    <div class="deck-actions">
+      <button id="save" class="light">Save deck</button>
+      <button id="share" class="light" hidden>Copy link</button>
+      <button id="copy" class="primary">Copy ID</button>
+    </div>
+  </aside>
+</main>
+<button id="open-deck" class="primary">View deck</button>
+<dialog id="modal"><button id="close" aria-label="Close dialog">×</button><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="restore" accept=".json,application/json" hidden>
+<script>
+// Shared silhouettes, printed over a different halftone pattern on each card.
+const symbols = {
+  rifle:'M7 46h22l7-6h18l5 5h24v4h13v6H68l-1 4H53l-3 17H39l4-17h-9l-6 10H17l7-14H7z M36 33h28v5H36z',
+  pistol:'M16 30h73v15H46l-3 7h11l3 7H40l-7 19H16l10-31H16z M54 49h27v4H54z',
+  clip:'M30 16h37v13h-5v28l-7 26H17l9-26V29h4z M36 33v24l-5 18h5l6-18V33z M49 33v24l-5 18h5l6-18V33z',
+  bullet:'M24 24l8-14 8 14v18H24z M24 46h16v32H24z M23 81h18v5H23z M48 24l8-14 8 14v18H48z M48 46h16v32H48z M47 81h18v5H47z M72 24l8-14 8 14v18H72z M72 46h16v32H72z M71 81h18v5H71z',
+  flame:'M40 89Q3 73 34 35q-2 15 3 17 21-22 10-45 36 22 22 53l14-13q7 35-23 42 10-17-6-30 0 7-10 13-7 5-4 17z',
+  cross:'M37 13h26v24h24v26H63v24H37V63H13V37h24z',
+  pulse:'M10 44C-2 10 39 5 50 27 65 2 99 15 90 44H68L59 28 44 62 33 44Z M13 52h15l17 25 15-33 5 8h22L50 89z',
+  heart:'M50 89 11 49C-3 19 34 3 50 29 68 3 103 20 89 49Z',
+  tool:'M84 17 68 33 56 21 72 5Q39 1 42 37L12 67Q0 81 18 87L56 49Q88 51 84 17z M19 74a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+  scope:'M45 6h10v11a34 34 0 0 1 28 28h11v10H83a34 34 0 0 1-28 28v11H45V83a34 34 0 0 1-28-28H6V45h11a34 34 0 0 1 28-28z M45 27a24 24 0 0 0-18 18h10v10H27a24 24 0 0 0 18 18V63h10v10a24 24 0 0 0 18-18H63V45h10a24 24 0 0 0-18-18v10H45z M44 44h12v12H44z',
+  shield:'M50 8 84 21v30q-6 23-34 41Q20 74 16 51V21z M50 20 26 29v21q5 18 24 30z',
+  bolt:'M49 5h28L55 39h25L27 95l13-39H19z',
+  fist:'M21 42V21l11-5 6 7v17h4V13l12-4 6 8v22h4V20l11-3 6 7v22l-13 19v19H33V66L14 54V41z M45 47v7h13l-10 12 8 3 17-22z',
+  blade:'M86 10 65 47 35 71 24 59 46 30z M14 54l33 29-7 7-10-8-13 14-11-10 14-13-12-11z',
+  axe:'M19 82 59 27 68 33 28 89z M20 31Q44 26 51 8l12 8 5 6 17 7-12 17-16-9-7-5-6 19z',
+  speed:'M21 28h41V13l32 37-32 37V71H21V60h39V55H7V45h53V39H21z',
+  bag:'M30 19h10v-8h20v8h10l11 18v48H19V37z M34 44h32v-8H34z M30 56h40v19H30z M43 61h14v7H43z',
+  coin:'M50 9a41 41 0 1 0 0 82 41 41 0 1 0 0-82 M50 17a33 33 0 1 0 0 66 33 33 0 1 0 0-66 M46 25h8v7h12v9H44v5h21v22H54v7h-8v-7H34v-9h21v-5H34V32h12z',
+  bomb:'M55 28h16v9l7 6a32 32 0 1 1-34-10z M62 22V11h20v10z M87 19l8-8v15z M80 4h9l-6 8z M30 50l-8 12 6 4 9-14z',
+  team:'M38 30a12 12 0 1 0 24 0 12 12 0 1 0-24 0 M27 69q2-22 23-22t23 22v11H27z M10 38a10 10 0 1 0 20 0 10 10 0 1 0-20 0 M3 73q0-27 26-21-8 6-8 21z M70 38a10 10 0 1 0 20 0 10 10 0 1 0-20 0 M97 73q0-27-26-21 8 6 8 21z',
+  skull:'M49 10Q14 10 15 45l5 18 11 4v17h7V73h8v11h8V73h8v11h7V67l12-4 4-18Q86 10 49 10z M26 42l20 7-7 11H28z M74 42l-20 7 7 11h11z M50 57l-6 10h12z',
+  eye:'M5 50Q50-15 95 50 50 115 5 50z M30 50a20 20 0 1 0 40 0 20 20 0 1 0-40 0 M40 50a10 10 0 1 0 20 0 10 10 0 1 0-20 0',
+  boot:'M18 17h43L51 49l35 13 4 12H11z M11 79h79v8H11z M23 26h25v6H23z M22 37h22v6H22z',
+  chip:'M26 26h48v48H26z M36 36v28h28V36z M42 42h16v16H42z M29 9h8v13h-8z M46 9h8v13h-8z M63 9h8v13h-8z M29 78h8v13h-8z M46 78h8v13h-8z M63 78h8v13h-8z M9 29h13v8H9z M9 46h13v8H9z M9 63h13v8H9z M78 29h13v8H78z M78 46h13v8H78z M78 63h13v8H78z',
+  syringe:'M12 78 30 60 34 64 16 82z M29 53 56 26 74 44 47 71z M54 18l6-6 9 9 13-13 10 10-13 13 10 10-6 6z M42 51l4 4 6-6-4-4z M50 43l4 4 6-6-4-4z',
+  radio:'M18 27h16V8h6v19h43v59H18z M27 36h47v15H27z M28 57h45v5H28z M28 67h45v5H28z',
+  burst:'M52 3l9 26 24-15-12 25 24 3-22 14 16 19-27-6-6 28-12-24-21 18 5-24-27 2 22-16L5 32l24 4-5-24 21 17z'
+};
+const themes = [
+  [/admin reload|pistol|sidearm|secondary|mag coupler|quick kill/i,"pistol"],
+  [/adrenaline|stamina|energy|marathon|sprint|dash|run|speed|fleet|hell|step/i,"bolt"],
+  [/assistant|module|tech|battery|electronics/i,"chip"],
+  [/ammo belt|ammo pouch|stash|magazine|reload|pouch/i,"clip"],
+  [/for all|team|many|share|vanguard|down in front|support|inspir/i,"team"],
+  [/ammo|bullet|penetration|hollow|shredder|silver/i,"bullet"],
+  [/horde|amped|mark|alarm|shout/i,"radio"],
+  [/ointment|antibiotic|injection|pain meds|stimul|pills|needle/i,"syringe"],
+  [/copper|money|wealth|bounty|interest|fund|cash|gold|pay|investment/i,"coin"],
+  [/pyro|fire|molotov|burn/i,"flame"],
+  [/bomb|grenade|explosi|blast|demolition|frag/i,"bomb"],
+  [/kit|repair|tool|wrench|weapon.?smith|upgrade/i,"tool"],
+  [/heal|medic|first aid|doc|trauma|surgeon|revive|life insurance/i,"cross"],
+  [/heart|health|blood|lust|pain|living|life|vital|well|recover/i,"pulse"],
+  [/damage resist|armor|defense|shield|guard|fortif|suit|scar tissue/i,"shield"],
+  [/weakspot|scope|sight|focus|aim|precision|sniper|accuracy|optic|tunnel/i,"scope"],
+  [/rifle|shotgun|smg|machine gun|weapon|gun|firearm|trigger/i,"rifle"],
+  [/knife|blade|cut|slash|combat knife|shank/i,"blade"],
+  [/slugger|axe|hatchet|cleave|chop/i,"axe"],
+  [/melee|fist|punch|hit|brawler|heavy|berserk|meth|spiky|wrestl|battle/i,"fist"],
+  [/scaveng|carry|inventory|backpack|belt|bag|extra|surplus|hoard/i,"bag"],
+  [/move|foot|shoe|boot|walk|dash|mobility/i,"boot"],
+  [/fear|death|dead|slayer|kill|fallen|revenge|killer/i,"skull"],
+  [/see|vision|spot|watch|eye|stealth|awareness/i,"eye"]
+];
+function artFor(card) {
+  const color = colors[card.affinity];
+  const fallback = {Offense:"burst",Defense:"shield",Utility:"bag",Mobility:"speed"};
+  const icon = themes.find(([regex])=>regex.test(card.name))?.[1] || fallback[card.category];
+  const angle = (card.id*47)%51-25;
+  const shift = (card.id*31)%40;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">'+
+    '<defs><pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#101514"/></pattern>'+
+    '<linearGradient id="ink" x2="0" y2="1"><stop stop-color="'+color+'"/><stop offset="1" stop-color="#0d1113"/></linearGradient></defs>'+
+    '<rect width="200" height="240" fill="#181d20"/>'+
+    '<path fill="url(#ink)" opacity=".52" d="M-10 '+(65+shift)+'L210 '+(10+shift)+'V190H-10Z"/>'+
+    '<path fill="'+color+'" opacity=".22" d="M0 155 200 47v25L0 183Z M0 165 200 9v9L0 172Z"/>'+
+    '<rect width="200" height="240" fill="url(#dots)" opacity=".64"/>'+
+    '<g transform="translate(50 48) rotate('+angle+' 50 50)"><path fill="#0c1012" transform="translate(4 5)" fill-rule="evenodd" d="'+symbols[icon]+'"/>'+
+    '<path fill="'+color+'" stroke="#101416" stroke-width="2.4" stroke-linejoin="round" fill-rule="evenodd" d="'+symbols[icon]+'"/></g>'+
+    '<path fill="#0f1214" opacity=".45" d="M-10 167 210 136v104H-10Z"/></svg>';
+  return "data:image/svg+xml,"+encodeURIComponent(svg);
+}
+
+const catalog = [
+{"row": "ADSSpeed_01", "name": "Hi Vis Sights", "description": "+ 30% Aim Speed\n+ 15% Move Speed while ADS \n+ 15% Move Speed while firing", "art": "Image_Card_HiVisSights", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "ADSSpeed_02", "name": "Tunnel Vision", "description": "Every 0.75 seconds you Aim Down Sights gives 5% Weakspot Damage (up to 3 stacks).\n+ 50% Aim Speed\n- 5% Damage Resistance", "art": "Image_Card_TunnelVision", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "ADSSpeed_03", "name": "Steady Aim", "description": "Every 0.75 seconds you Aim Down Sights gives 10% Recoil Control (up to 3 stacks).\n+ 80% Aim Speed\n- 50% ADS Move Speed", "art": "Image_Card_SteadyAim", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Ability_ChargedMelee", "name": "Heavy Attack", "description": "Press [Alt use] with Melee weapons to perform a Heavy Attack.\n\nHeavy Attacks deal 100% increased damage and expend 50% more Stamina.", "art": "Image_Card_HeavyAttack", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "Accuracy_01", "name": "Front Sight Focus", "description": "+ 20% Accuracy\n+ 10% Weakspot Damage\n+ 15% Aim Speed\n+ 15% Recoil Control", "art": "Image_Card_FrontSightFocus", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Accuracy_02", "name": "Optics Enthusiast", "description": "+ 30% Accuracy", "art": "Image_Card_OpticsEnthusiast", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Accuracy_03", "name": "Quick Kill", "description": "+ 50% Accuracy\nDISABLES: Aim Down Sights", "art": "Image_Card_QuickKill", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Ammo_01", "name": "Ammo Pouch", "description": "+ 25% Ammo Capacity\n+ 2.5% Bullet Damage", "art": "Image_Card_AmmoPouch", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Ammo_02", "name": "Ammo Belt", "description": "+ 50% Ammo Capacity\n+ 15% Reload Speed", "art": "Image_Card_AmmoBelt", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Ammo_03", "name": "Ammo Mule", "description": "+ 75% Ammo Capacity\n- 5% Move Speed", "art": "Image_Card_AmmoMule", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Bodyguard", "name": "Bodyguard", "description": "When a teammate within 5 meters is attacked, you instead receive 75% of that damage.\nCan trigger once every 5 seconds.", "art": "Image_Card_Bodyguard", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "BonusHealing_01", "name": "Antibiotic Ointment", "description": "+ 25% Healing Efficiency\nWhen you use a Medical Accessory, the target heals 20 Temporary Health.", "art": "Image_Card_AntibioticOintment", "affinity": "Medium", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "BonusHealing_02", "name": "Emt Bag", "description": "+ 50% Healing Efficiency", "art": "Image_Card_EMTBag", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "BonusHealing_03", "name": "Field Surgeon", "description": "When you use a Medical Accessory, it also heals 3 Trauma to the target.", "art": "Image_Card_FieldSurgeon", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "BonusIncapStrike", "name": "Second Chance", "description": "+ 1 Extra Life\n+ 15 Health\n+ 25% Bleed out Resistance", "art": "Image_Card_SecondChance", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "CatBurglar", "name": "Stealthy Passage", "description": "Allows disarming of door alarms, car alarms, and birds. The target will trigger if you are interrupted.\nDISABLES: Quick Slot\nGain 25 Copper per success.", "art": "Image_Card_Infiltrator", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "ChainReaction", "name": "Empowered Assault", "description": "After you kill a Mutation, the next time you damage a Mutation is guaranteed to cause them to Stumble.\n+5% Team Stumble Damage", "art": "Image_Card_ChainReaction", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "ChefsKnife", "name": "Wasteland Chef", "description": "Gain the ability to melee food items to create a Gourmet Dinner or a Mediocre Meal. Using the Combat Knife increases your odds of a Gourmet Dinner.", "art": "Image_Card_ChefsKnife", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "Damage_01", "name": "Combat Training", "description": "+ 5% Bullet Damage\n+ 1.5 Bullet Stumble Damage\n+ 7.5 Melee Stumble Damage", "art": "Image_Card_CombatTraining", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Damage_02", "name": "Large Caliber Rounds", "description": "+ 7.5% Bullet Damage\n+ 200% Bullet Penetration", "art": "Image_Card_LargeCaliberAmmo", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Damage_03", "name": "Silver Bullets", "description": "+ 10% Bullet Damage\n+ 15% Effective Bullet Range", "art": "Image_Card_SilverBullets", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Defense_01", "name": "Motorcycle Jacket", "description": "+ 5% Damage Resistance\n+ 5 Health", "art": "Image_Card_MotorcycleJacket", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Defense_02", "name": "Padded Suit", "description": "+ 10% Damage Resistance\n+ 5 Health\n- 20% Stamina Efficiency", "art": "Image_Card_PaddedSuit", "affinity": "Medium", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Defense_03", "name": "Motorcycle Helmet", "description": "+ 15% Damage Resistance\n+ 10 Health\nDISABLES: Aim Down Sights", "art": "Image_Card_MotorcycleHelmet", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "DefensiveInventory_01", "name": "Fanny Pack", "description": "+ 1 Support Inventory\n+ 15% Trauma Resistance", "art": "Image_Card_FannyPack", "affinity": "Wild", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "DefensiveInventory_02", "name": "Shoulder Bag", "description": "+ 2 Support Inventory", "art": "Image_Card_ShoulderBag", "affinity": "Wild", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "DefensiveInventory_03", "name": "Box O' Bags", "description": "- 10% Health\n+ 1 Team Support Inventory", "art": "Image_Card_BoxOBags", "affinity": "Wild", "category": "Defense", "modes": [0, 2]},
+{"row": "FillEmFullOfLead", "name": "Fill 'Em Full Of Lead", "description": "While shooting, gain 1% Damage, 1% fire rate, and 5% swap speed every 0.25 seconds. Max count of buffs is 20.", "art": "Image_Card_FillEmFullOfLead", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "Flawless", "name": "Belligerent", "description": "Gain a stacking 4% increase to Damage each time a Horde is called up to 6 stacks. (30 second cooldown between Hordes.)\nStacks are reset when a Cleaner is incapped or killed.", "art": "Image_Card_Flawless", "affinity": "Wild", "category": "Offense", "modes": [0, 2]},
+{"row": "Frontman", "name": "Over-Protective", "description": "When a teammate within 15 meters receives 5 or more damage, gain 20% increased Damage for 5 seconds.", "art": "Image_Card_Overprotective", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "HazmatSpecialist", "name": "Hazmat Specialist", "description": "+35% Acid Resistance\nYour Bait Jars do direct damage to targets and can hit Weakspots.\nKilling Mutations that are covered with Bait has a 75% chance to create another Bait Jar.", "art": "Image_Card_HazmatSpecialist", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "Health_01", "name": "Vitamins", "description": "+ 25 Health", "art": "Image_Card_Vitamins", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "Health_02", "name": "Hydration Pack", "description": "+ 35 Health\n- 15% Ammo Capacity", "art": "Image_Card_HydrationPack", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "Health_03", "name": "Canned Goods", "description": "+ 45 Health\n- 25% Stamina", "art": "Image_Card_CannedGoods", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "HeavyAmmo_01", "name": "Stock Pouch", "description": "+ 30% Sniper Ammo Capacity\n+ 10% Damage with Sniper Rifles", "art": "Image_Card_StockPouch", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "HotStuff", "name": "Cleansing Fire", "description": "Gain a stacking +5% Damage Resistance every second you're on fire, for a maximum 5 stacks lasting for 15 seconds. \n\nFire removes most negative status effects. \n\n+40% Fire Resistance.", "art": "Image_Card_HotStuff", "affinity": "Heavy", "category": "Utility", "modes": [0, 2]},
+{"row": "Improvised_ChemBurn", "name": "Expired T5", "description": "Create a powerful blast that deals 20 Fire Damage to Weakspots. After the initial blast, continue to deal 1 damage per second for 7 seconds.\n\nGadget Cost: 75 Rifle\nREPLACES: Support Slot", "art": "Image_Card_ExpiredT5", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Improvised_DangerZone", "name": "Drone Spotter", "description": "Begin marking nearby Mutations every 7 seconds. Gain 20% chance to negate damage while active.\n\nGadget Cost: 20 Sniper\nREPLACES: Quick Slot, FRAGILE", "art": "Image_Card_MotionSensor", "affinity": "Heavy", "category": "Utility", "modes": [0, 2]},
+{"row": "Improvised_Entrench", "name": "Crippling Frequency", "description": "Reduce incoming Damage by 1 for nearby teammates for 7 seconds. \n\nGadget Cost: 30 Pistol/SMG\nREPLACES: Offensive Slot", "art": "Image_Card_CripplingFrequency", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Improvised_Frenzy", "name": "Experimental Stimulants", "description": "Create a cloud that grants 20% Damage and 30% Reload Speed.\n\nGadget Cost: 40 Rifle\nREPLACES: Support Slot", "art": "Image_Card_ExperimentalStims", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "Improvised_Insight", "name": "Ai Assistant Module", "description": "5% Item Reuse chance that increases by 10% after every item used. Resets on Reuse.\n\nGadget Cost: 20 Sniper\nREPLACES: Quick Slot, FRAGILE", "art": "Image_Card_AIAssistModule", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Improvised_Rally", "name": "Ultrasonic Wound Therapy", "description": "Heal 6 Health over 7 seconds to nearby teammates.\n\nGadget Cost: 60 Pistol/SMG\nREPLACES: Offensive Slot", "art": "Image_Card_UltrasonicWoundTherapy", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "Improvised_ShockAndAwe", "name": "Ether Bomb", "description": "Emit a gas that attracts Ridden to you for 7 seconds, but also slows your movement speed by  50%.\n\nGadget Cost: 50 Rifle\nREPLACES: Support Slot", "art": "Image_Card_ShockAndAwe", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "Improvised_SonicDetonate", "name": "Sonic Disruptor", "description": "Emit a pulse that deals heavy Stumble damage to nearby enemies and has a chance to knock off armor.\n\nGadget Cost: 75 Pistol/SMG\nREPLACES: Offensive Slot", "art": "Image_Card_ConcussiveBlast", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Improvised_Zap", "name": "Experimental Stun Gun", "description": "Enhances Bash to stun nearby enemies. Refreshes after 10 seconds.\n\nGadget Cost: 30 Sniper\nREPLACES: Quick Slot, FRAGILE", "art": "Image_Card_ExperimentalStunGun", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "KiStrike", "name": "Power Strike", "description": "Every 3 seconds, gain + 10 Bash Damage, stacking up to 10 times. All charges are consumed on use.", "art": "Image_Card_PowerStrike", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "Lifegiver", "name": "Bravado", "description": "When a teammate within 15 meters receives Trauma Damage, heal 15% of that amount as Trauma Health.", "art": "Image_Card_Bravado", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "LightAmmo_01", "name": "Mag Carrier", "description": "+ 30% Pistol/SMG Ammo Capacity\n+ 10% Damage with Pistols and SMGs", "art": "Image_Card_MagCarrier", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "MediumAmmo_01", "name": "Tactical Vest", "description": "+ 30% Rifle Ammo Capacity\n+ 10% Damage with Assault Rifles and LMGs", "art": "Image_Card_TacticalVest", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "MeleeCost_01", "name": "Slugger", "description": "+ 5% Health\n+ 10% Melee Stamina Efficiency\n+ 20% Melee Attack Speed\n+ 10% Bow Stamina Efficiency\n+ 20% Bow Attack Speed", "art": "Image_Card_Slugger", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "MeleeCost_02", "name": "Brazen", "description": "+ 15% Melee Stamina Efficiency\n+ 20% Melee Attack Speed\n+ 15% Bow Stamina Efficiency\n+ 20% Bow Attack Speed", "art": "Image_Card_Brazen", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "MeleeCost_03", "name": "Meth Head", "description": "Each Melee swing grants 5% Melee Speed and 5% Melee Stamina Efficiency for 6 seconds, stacking up to 10 times.\nYour Melee Attacks no longer stick in tough enemies. \nDISABLES: Aim Down Sights", "art": "Image_Card_MethHead", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "MeleeDamage_01", "name": "Soften Up", "description": "Melee hits cause the target to deal 3% reduced damage, to a maximum of 15% reduced damage.", "art": "Image_Card_BatterUp", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "MeleeDamage_02", "name": "Spiky Bits", "description": "+ 15 Melee Damage\n+ 20% Damage Resistance while using a Melee weapon\n- 15% Ammo Capacity", "art": "Image_Card_SpikyBits", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "MeleeDamage_03", "name": "Mean Drunk", "description": "+ 40% Melee Damage\nYour Melee Attacks cause cleave through enemies dealing damage in a large area.", "art": "Image_Card_MeanDrunk", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "MovementSpeed_01", "name": "Dash", "description": "+ 5% Move Speed\n+ 5% Sprint Speed", "art": "Image_Card_Dash", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "MovementSpeed_02", "name": "Fleet Of Foot", "description": "+ 8% Move Speed", "art": "Image_Card_FleetOfFoot", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "MovementSpeed_03", "name": "Run Like Hell", "description": "+ 12% Move Speed\n+ 15% Sprint Speed\nWhen you take damage, you lose the benefits of Run like Hell for 3 seconds.", "art": "Image_Card_RunLikeHell", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "OffensiveDamage_01", "name": "Grenade Training", "description": "+ 25% Accessory Damage", "art": "Image_Card_GrenadeTraining", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "OffensiveDamage_02", "name": "Demolitions Expert", "description": "+ 50% Accessory Damage\n- 15% Ammo Capacity", "art": "Image_Card_DemolitionsExpert", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "OffensiveDamage_03", "name": "Improvised Explosives", "description": "+ 75% Accessory Damage\n- 25% Swap Speed", "art": "Image_Card_ImprovisedExplosives", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "OffensiveInventory_01", "name": "Grenade Pouch", "description": "+ 1 Offensive Inventory\n+ 25% Swap Speed\n- 5% Offensive Accessory Cost", "art": "Image_Card_GrenadePouch", "affinity": "Wild", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "OffensiveInventory_02", "name": "Double Grenade Pouch", "description": "+ 2 Offensive Inventory", "art": "Image_Card_DoubleGrenadePouch", "affinity": "Wild", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "OffensiveInventory_03", "name": "Surplus Pouches", "description": "- 5% Health\n+ 1 Team Offensive Inventory", "art": "Image_Card_SurplusPouches", "affinity": "Wild", "category": "Offense", "modes": [0, 2]},
+{"row": "Overheal", "name": "Fit As A Fiddle", "description": "+ 20% Team Bolstered Health\n+ 5 Team Health", "art": "Image_Card_FitAsAFiddle", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "Overheat", "name": "Phosphorous Tipped", "description": "Continuous gunfire gives an escalating chance to set targets on fire.", "art": "Image_Card_Overheat", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "PVP_ADSSpeed_01", "name": "Hi Vis Sights", "description": "+ 40% Aim Speed", "art": "Image_Card_HiVisSights", "affinity": "Light", "category": "Offense", "modes": [1]},
+{"row": "PVP_BonusIncapStrike", "name": "Second Chance", "description": "+ 1 Extra Life\n+ 10 Health", "art": "Image_Card_SecondChance", "affinity": "Heavy", "category": "Defense", "modes": [1]},
+{"row": "PVP_Health_01", "name": "Vitamins", "description": "+ 25 Health", "art": "Image_Card_Vitamins", "affinity": "Heavy", "category": "Defense", "modes": [1]},
+{"row": "PVP_ReloadSpeed_01", "name": "Reload Drills", "description": "+ 30% Reload Speed", "art": "Image_Card_ReloadDrills", "affinity": "Light", "category": "Offense", "modes": [1]},
+{"row": "PVP_SprintCost_01", "name": "Superior Cardio", "description": "+ 50% Sprint Efficiency\n+ 5 Health", "art": "Image_Card_SuperiorCardio", "affinity": "Light", "category": "Mobility", "modes": [1]},
+{"row": "PVP_StaminaRegen_01", "name": "Energy Bar", "description": "+ 60% Stamina Regeneration\n+ 5 Health", "art": "Image_Card_EnergyBar", "affinity": "Medium", "category": "Mobility", "modes": [1]},
+{"row": "PVP_Stamina_01", "name": "Cross Trainers", "description": "+ 20% Stamina\n+ 20% Stamina Regen\n+ 3% Move Speed\n+ 5 Health", "art": "Image_Card_CrossTrainers", "affinity": "Light", "category": "Mobility", "modes": [1]},
+{"row": "PVP_SwapSpeed_01", "name": "Shooting Gloves", "description": "+ 25% Weapon Swap Speed\n+ 15% Recoil Control\n+ 15% Accuracy", "art": "Image_Card_ShootingGloves", "affinity": "Light", "category": "Utility", "modes": [1]},
+{"row": "PVP_Talent_BloodDonor", "name": "Inspiring Sacrifice", "description": "When you or a teammate becomes incapacitated, all teammates recover 20 health over 15 seconds.", "art": "Image_Card_InspiringSacrifice", "affinity": "Medium", "category": "Defense", "modes": [1]},
+{"row": "PVP_Talent_Breakout", "name": "Breakout", "description": "Breakout: Hold [Use] to free yourself from Grabs.\n+ 66% Breakout Cooldown Reduction. (Base 60 seconds).", "art": "Image_Card_Breakout", "affinity": "Light", "category": "Utility", "modes": [1]},
+{"row": "PVP_Talent_DanceAllDay", "name": "Marathon Runner", "description": "+ 5% Move Speed \nNo Movement Penalty for strafe and backpedal.", "art": "Image_Card_MarathonRunner", "affinity": "Light", "category": "Mobility", "modes": [1]},
+{"row": "PVP_Talent_GroupTherapy", "name": "Group Therapy", "description": "When you use a Medical Accessory, all teammates heal for 8 Health.", "art": "Image_Card_GroupTherapy", "affinity": "Medium", "category": "Defense", "modes": [1]},
+{"row": "PVP_Talent_Relief", "name": "Poultice", "description": "When you use a Medical Accessory, the target recovers an additional 20 Health and 20 Trauma over 30 seconds.", "art": "Image_Card_Poultice", "affinity": "Medium", "category": "Defense", "modes": [1]},
+{"row": "PVP_TraumaResistance_01", "name": "Durable", "description": "+ 50% Trauma Resistance\n+ 5 Health", "art": "Image_Card_Durable", "affinity": "Heavy", "category": "Defense", "modes": [1]},
+{"row": "PVP_UseSpeed_01", "name": "Screwdriver", "description": "+ 100% Use Speed", "art": "Image_Card_Screwdriver", "affinity": "Light", "category": "Utility", "modes": [1]},
+{"row": "PVP_WeakSpotDamage_01", "name": "Ridden Slayer", "description": "+ 35% Weakspot Damage", "art": "Image_Card_RiddenSlayer", "affinity": "Light", "category": "Offense", "modes": [1]},
+{"row": "Peaches", "name": "Food Scavenger", "description": "You can sense nearby Food Items. \nAdds a moderate amount of Food Items to the world. \nFood Items restore an additional 3 Health.", "art": "Image_Card_LunchTime", "affinity": "Wild", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "PowerHeal", "name": "Well Rested", "description": "+ 20% Team Overheal\n+ 5% Team Healing Efficiency", "art": "Image_Card_WellRested", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "PumpedUp", "name": "Pumped Up", "description": "Your Temporary Health decays 20% slower.\n1 Additional Pain Meds spawns in each map.\n+ 5% Health", "art": "Image_Card_PumpedUp", "affinity": "Light", "category": "Defense", "modes": [0, 2]},
+{"row": "QuickLearner", "name": "Ugly Chachkies", "description": "Increases the number of Mementos in the world that can be collected for extra Supply Points.\nThis card does not spawn any Mementos in Trial of the Worm", "art": "Image_Card_QuickLearner", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "ReloadSpeed_01", "name": "Reload Drills", "description": "+ 20% Reload Speed\n+ 25% Weapon Swap Speed", "art": "Image_Card_ReloadDrills", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "ReloadSpeed_02", "name": "Widemouth Magwell", "description": "+ 30% Reload Speed\n- 5% Damage Resistance", "art": "Image_Card_WidemouthMagwell", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "ReloadSpeed_03", "name": "Mag Coupler", "description": "+ 50% Reload Speed\nDISABLES: Aim Down Sights", "art": "Image_Card_MagCoupler", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "ReviveSpeed_01", "name": "Smelling Salts", "description": "+ 200% Revive Speed", "art": "Image_Card_SmellingSalts", "affinity": "Light", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "ReviveSpeed_02", "name": "Pep Talk", "description": "While Reviving teammates, take 3 less damage from all Ridden.\nTeammates recover an additional 10 Health when you revive them.", "art": "Image_Card_PepTalk", "affinity": "Light", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "ReviveSpeed_03", "name": "Rousing Speech", "description": "Teammates recover an additional 10 Health when revived\n+ 50%Team Revive Speed\n+ 10% Team Reduced Incap Trauma", "art": "Image_Card_RousingSpeech", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "RiddenPinata", "name": "Pinata", "description": "Killing Ridden with an Accessory has a 10% chance to drop an Accessory.", "art": "Image_Card_Pinata", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Sadist", "name": "Sadist", "description": "When a teammate within 15 meters receives 5 or more damage, gain 20% of the damage as Temporary Health.\nCan only trigger once per second.", "art": "Image_Card_Sadist", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "SelfSacrifice", "name": "Out With A Bang", "description": "When a teammate is incapacitated or dies, they drop an active Pipe Bomb.", "art": "Image_Card_OutWithABang", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "ShotgunAmmo_01", "name": "Shell Carrier", "description": "+ 30% Shotgun Ammo Capacity\n+ 10% Damage with Shotguns", "art": "Image_Card_ShellCarrier", "affinity": "Wild", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "SprintCost_01", "name": "Superior Cardio", "description": "+ 20% Stamina\n+ 20% Sprint Efficiency\n+ 5 Health", "art": "Image_Card_SuperiorCardio", "affinity": "Light", "category": "Mobility", "modes": [0, 2]},
+{"row": "SprintCost_02", "name": "Olympic Sprinter", "description": "+ 30% Sprint Efficiency\n- 7% Damage Resistance", "art": "Image_Card_OlympicSprinter", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "SprintCost_03", "name": "Reckless", "description": "+ 40% Sprint Efficiency\nWhen you take damage while Sprinting, you lose all Stamina.", "art": "Image_Card_Reckless", "affinity": "Light", "category": "Mobility", "modes": [0, 2]},
+{"row": "StaminaRegen_01", "name": "Energy Bar", "description": "+ 30% Stamina Regeneration\n+ 5 Health", "art": "Image_Card_EnergyBar", "affinity": "Medium", "category": "Mobility", "modes": [0, 2]},
+{"row": "StaminaRegen_02", "name": "Cold Brew Coffee", "description": "+ 15% Reload Speed\n+ 25% Aim Speed\n+ 25% Weapon Swap Speed\n+ 25% Use Speed", "art": "Image_Card_ColdbrewCoffee", "affinity": "Medium", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "StaminaRegen_03", "name": "Natural Sprinter", "description": "+ 100% Stamina Regeneration\n- 50% Maximum Stamina", "art": "Image_Card_NaturalSprinter", "affinity": "Medium", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Stamina_01", "name": "Cross Trainers", "description": "+ 20% Stamina\n+ 20% Stamina Regen\n+ 3% Move Speed\n+ 5 Health", "art": "Image_Card_CrossTrainers", "affinity": "Light", "category": "Mobility", "modes": [0, 2]},
+{"row": "Stamina_02", "name": "Energy Drink", "description": "+ 15% Stamina\n+ 25% Weapon Swap Speed\n+ 15% Move Speed while firing\n+ 10% Slow Resistance", "art": "Image_Card_EnergyDrink", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Stamina_03", "name": "Rhythmic Breathing", "description": "+ 40% Stamina", "art": "Image_Card_RhythmicBreathing", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "SuppressingFire", "name": "Suppressing Fire", "description": "Damaging Ridden with LMGs and Snipers has a 40% chance to slow Ridden near the target by 50% for 5 seconds.", "art": "Image_Card_SuppressiveFire", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "SwapSpeed_01", "name": "Shooting Gloves", "description": "+ 25% Weapon Swap Speed\n+ 15% Recoil Control\n+ 15% Accuracy", "art": "Image_Card_ShootingGloves", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "SwapSpeed_02", "name": "Guns Out", "description": "+ 50% Weapon Swap Speed\n- 5% Damage Resistance", "art": "Image_Card_GunsOut", "affinity": "Light", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "SwapSpeed_03", "name": "Cocky", "description": "+ 75% Weapon Swap Speed\nWhen you take damage, your Accuracy is reduced for 3 seconds.", "art": "Image_Card_Cocky", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_AROnKillReload", "name": "In The Zone", "description": "Precision Kills grant 5% Reload Speed for 5 seconds (stacking up to 10 times).", "art": "Image_Card_InTheZone", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_ARPenetration", "name": "Line 'Em Up", "description": "+ 10% Effective Bullet Range\n+ 15% Recoil Control\n+ 25% Bullet Penetration\n+ 25% Aim Speed", "art": "Image_Card_LineEmUp", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_ARSpread", "name": "Trigger Control", "description": "Precision Kills with guns grant +0.5% Accuracy until the end of the level.", "art": "Image_Card_TriggerControl", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_AmmoFindMelee", "name": "Mugger", "description": "Kills with Melee weapons have a 5% chance to spawn ammo, Razor Wire or a Bear Trap.", "art": "Image_Card_Mugger", "affinity": "Wild", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "Talent_AmmoFindPistol", "name": "Highwayman", "description": "Kills with Secondary guns have a 5% chance to spawn ammo, Molotov, or a Bait Jar.", "art": "Image_Card_Highwayman", "affinity": "Wild", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "Talent_ApexPredator", "name": "Confident Killer", "description": "When you or your team kills a Mutation gain 1% damage (up to 15%) until the end of the level.", "art": "Image_Card_ConfidentKiller", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_BackgroundReload", "name": "Admin Reload", "description": "When you stow your weapon, it reloads.", "art": "Image_Card_AdminReload", "affinity": "Wild", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_BatteringRam", "name": "Heavy Hitter", "description": "Melee hits always Stumble Ridden the first time they are hit. This effect can only occur once per target.", "art": "Image_Card_HeavyHitter", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_Behemoth", "name": "Ignore The Pain", "description": "+20% Melee Damage against Mutations\nWhen you deal Melee damage to a Mutation heal 2 Health and 3 Stamina.", "art": "Image_Card_IgnoreThePain", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_Berserker", "name": "Berserker", "description": "Each Melee kill grants 5% Melee Damage, 5% Melee Speed, and 5% Move Speed for 4 seconds.", "art": "Image_Card_Berserker", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_BloodDonor", "name": "Inspiring Sacrifice", "description": "When you or a teammate becomes incapacitated, all teammates recover 20 health over 10 seconds.", "art": "Image_Card_InspiringSacrifice", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_BonusIncapStrike", "name": "Life Insurance", "description": "+ 2 Extra Life\n+ 10% Reduced Incap Trauma", "art": "Image_Card_LifeInsurance", "affinity": "Wild", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_BonusIncapStrike2", "name": "Needs Of The Many", "description": "- 10% Health\n+ 1 Team Extra Life", "art": "Image_Card_NeedsOfTheMany", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_Breakout", "name": "Breakout", "description": "Breakout: Hold [Use] to free yourself from Grabs.\n+ 50% Breakout Cooldown Reduction. (Base 60 seconds).", "art": "Image_Card_Breakout", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_Broadside", "name": "Broadside", "description": "Precision Kills have a 20% chance to cause Ridden to explode, dealing 15 damage to other Ridden within 4 meters.", "art": "Image_Card_Broadside", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_Caretaker", "name": "Charitable Soul", "description": "Healing a teammate also applies 50% of the effect to you.", "art": "Image_Card_CharitableSoul", "affinity": "Medium", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_CombatKnife", "name": "Combat Knife", "description": "Turns your Bash into a Knife that counts as a Melee weapon.", "art": "Image_Card_Combatknife", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_CoupDeGrace", "name": "Sadistic", "description": "Each Precision Kill gives 5% increased Weakspot Damage for 10 seconds.", "art": "Image_Card_Sadistic", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_CriticalMedicine", "name": "Miraculous Recovery", "description": "When you use a Medical Accessory, it has a 25% chance to have 100% increased effect.", "art": "Image_Card_MiraculousRecovery", "affinity": "Light", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_DanceAllDay", "name": "Marathon Runner", "description": "No Movement Penalty for strafe and backpedal.", "art": "Image_Card_MarathonRunner", "affinity": "Light", "category": "Mobility", "modes": [0, 2]},
+{"row": "Talent_DownInFront", "name": "Down In Front!", "description": "While crouching you neither take nor deal Friendly Fire damage.\n+ 10 Health", "art": "Image_Card_DownInFront", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_DualPrimaries", "name": "Two Is One And One Is None", "description": "You can equip a Primary weapon in your Secondary slot.\n- 25% Swap Speed", "art": "Image_Card_TwoIsOneAndOneIsNone", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_Elusive", "name": "Defensive Maneuver", "description": "When you take a hit for 15 or more damage, gain 25% Damage Resistance for 3 seconds.", "art": "Image_Card_EvasiveAction", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_EmergencyTriage", "name": "Combat Medic", "description": "+ 50% Use Speed\nTeammates recover an additional 20 Health when you revive them.", "art": "Image_Card_CombatMedic", "affinity": "Light", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_FaceYourFears", "name": "Face Your Fears", "description": "Heal 1 Temporary Health whenever you kill a Ridden within 2.5 meters.", "art": "Image_Card_FaceYourFears", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_FireInTheHole", "name": "Fire In The Hole!", "description": "When you throw an Offensive Accessory, gain 20 Temporary Health and 25% Sprint Speed for 5 seconds.", "art": "Image_Card_FireInTheHole", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_GlassCannon", "name": "Glass Cannon", "description": "+ 25% Damage\n- 30% Health", "art": "Image_Card_GlassCannon", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_Grit", "name": "True Grit", "description": "When you take a single hit for 15 or more damage, recover 10 health over 5 seconds.", "art": "Image_Card_TrueGrit", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_GroupTherapy", "name": "Group Therapy", "description": "When you use a Medical Accessory, all teammates heal for 8 Health.", "art": "Image_Card_GroupTherapy", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_HunkerDown", "name": "Hunker Down", "description": "While crouching, gain 10% Damage Resistance and 40% Accuracy.", "art": "Image_Card_HunkerDown", "affinity": "Medium", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_Hunter", "name": "Knowledge Is Power", "description": "+ 10% Weakspot Damage \nAllows players to see values for damage they deal and enemy health bars.", "art": "Image_Card_KnowledgeIsPower", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_Interest", "name": "Compound Interest", "description": "Each Cleaner gains 5% of their total Copper in each Saferoom.", "art": "Image_Card_CompoundInterest", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_LMGCrouchSpeedSpread", "name": "Meatgrinder", "description": "Gain 30% Move Speed and Accuracy while crouched and using an LMG.", "art": "Image_Card_MeatGrinder", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_LightMoveSpeedFiring", "name": "Hellfire", "description": "+ 45% Move Speed while firing.\n+ 3% Move Speed while not firing.", "art": "Image_Card_Hellfire", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_LivingOnAPrayer", "name": "Wounded Animal", "description": "Kills while at Critical Health recover 1 Health.", "art": "Image_Card_WoundedAnimal", "affinity": "Wild", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_LongScope", "name": "Patient Hunter", "description": "Every 0.75 seconds you Aim Down Sights increases your Bullet Damage by 10% (up to 3 stacks).", "art": "Image_Card_PatientHunter", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_LuckyDuck", "name": "Lucky Pennies", "description": "Whenever you or your team loots Copper, you have a 35% chance to find 100% additional Copper.", "art": "Image_Card_LuckyPennies", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_MadDash", "name": "Mad Dash", "description": "+ 20% Sprint Speed\n- 40% Sprint Stamina Efficiency", "art": "Image_Card_MadDash", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_Maniac", "name": "Adrenaline Fueled", "description": "When you kill an enemy, gain 5 Stamina instantly and an additional 7 Stamina over 7 seconds, stacking up to 5 times.", "art": "Image_Card_AdrenalineFueled", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_MarkedForDeath", "name": "Marked For Death", "description": "Mutations you ping are highlighted and your team deals 10% increased damage to highlighted enemies.", "art": "Image_Card_MarkedForDeath", "affinity": "Medium", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "Talent_Martyr", "name": "Avenge The Fallen", "description": "When you or a teammate becomes incapacitated, all teammates gain 30% Damage, 20% Reload Speed, and Unlimited Ammo for 10 seconds.", "art": "Image_Card_AvengeTheFallen", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_Medic", "name": "Medical Expert", "description": "+ 50% Revive Speed\nWhen you use a Medical Accessory, it also heals 1 Trauma to the target.\n+ 15% Healing Efficiency", "art": "Image_Card_MedicalExpert", "affinity": "Light", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_MedicalExpert", "name": "Experienced Emt", "description": "When you use a Medical Accessory, the target gains + 10% Maximum Health, Stamina, and Stamina Regen until the end of the level.", "art": "Image_Card_ExperiencedEMT", "affinity": "Medium", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_MedicalProfessional", "name": "Medical Professional", "description": "Defibrillators and First Aid heal 10 additional Trauma Damage and 1 Extra Life, if able.", "art": "Image_Card_MedicalProfessional", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_MediumADSMoveSpeed", "name": "Controlled Movement", "description": "+ 40% Move Speed while aiming down sights with Sniper Rifles.", "art": "Image_Card_ControlledMovement", "affinity": "Medium", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_NoScope", "name": "Killer'S Instinct", "description": "+ 30% Weakspot Damage\nDISABLES: Aim Down Sights", "art": "Image_Card_KillersInstinct", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_Overwatch", "name": "Overwatch", "description": "Kills from greater than 15 meters grant 5 Temporary Health to teammates within 15 meters of the target.", "art": "Image_Card_Overwatch", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_PainkillerDamageBonus", "name": "Chemical Courage", "description": "Pain Meds you apply also grant + 25% Damage for 60 seconds.", "art": "Image_Card_ChemicalCourage", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_PainkillerDefenseBonus", "name": "Numb", "description": "Gain + 10% Damage Resistance while you have Temporary Health.", "art": "Image_Card_Numb", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_PainkillerSpeedBonus", "name": "Stimulants", "description": "Pain Meds you apply also grant + 20% Stamina Regen, + 15% Reload Speed, and + 15% Weapon Swap Speed for 60 seconds.", "art": "Image_Card_Stimulants", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_PepInYourStep", "name": "Pep In Your Step", "description": "Precision Kills grant you 8% Move Speed for 5 seconds.", "art": "Image_Card_PepInYourStep", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_Portfolio", "name": "Money Grubbers", "description": "Each time your team loots Copper, you gain 3 additional Copper, up to 25 times.", "art": "Image_Card_MoneyGrubbers", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_PowerReload", "name": "Power Reload", "description": "Reloading a gun within 1 second of reaching low ammo will increase its magazine size by 30% until the next reload.", "art": "Image_Card_PowerReload", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_PowerSwap", "name": "Power Swap", "description": "Changing weapons within 1 second of reaching low ammo grants + 20% Bullet and Melee Damage for 5 seconds.", "art": "Image_Card_PowerSwap", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_Pyro", "name": "Pyro", "description": "+ 100% Fire damage.\nGain 3 Temporary Health for each kill with fire.\nYou can sense flammable objects nearby.", "art": "Image_Card_Pyro", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_Relief", "name": "Poultice", "description": "When you use a Medical Accessory, the target recovers an additional 20 Health over 30 seconds.", "art": "Image_Card_Poultice", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_SGDefense", "name": "Buckshot Bruiser", "description": "When using Shotguns, gain 0.25 Temporary Health for each pellet that hits.", "art": "Image_Card_BuckshotBruiser", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_SGMoveSpeedFiring", "name": "Rolling Thunder", "description": "+ 35% Move Speed while firing with Shotguns.\n+ 10% Damage with Shotguns.", "art": "Image_Card_RollingThunder", "affinity": "Light", "category": "Mobility", "modes": [0, 2]},
+{"row": "Talent_SGReloadSpeed", "name": "Scattergun Skills", "description": "+ 40% Reload Speed with Shotguns.", "art": "Image_Card_ScatterGunSkills", "affinity": "Medium", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_SMGMoveSpeed", "name": "Speed Demon", "description": "+ 4% Move Speed while using an SMG.\n+ 35% Reload Speed while using an SMG.", "art": "Image_Card_SpeedDemon", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_SafeRoomRecovery", "name": "Saferoom Recovery", "description": "Your team recovers 15 Health, 7 Trauma Damage and refills 10% Ammo at the start of each level.", "art": "Image_Card_SaferoomRecovery", "affinity": "Wild", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_Sapper", "name": "Bomb Squad", "description": "1 Additional Frag Grenade spawns in each map.\n+ 25% Team Explosive Damage\n+ 20% Team Explosive Resistance", "art": "Image_Card_BombSquad", "affinity": "Heavy", "category": "Offense", "modes": [0, 2]},
+{"row": "Talent_ScarTissue", "name": "Scar Tissue", "description": "Take 1 less damage from all Ridden.\n+50% Acid Resistance", "art": "Image_Card_ScarTissue", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_ShareTheWealth", "name": "Share The Wealth", "description": "Each teammate gains 100 bonus Copper at the start of each level.", "art": "Image_Card_ShareTheWealth", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_Shredder", "name": "Shredder", "description": "Each bullet hit causes the target to take 1% increased damage for 3 seconds (stacks up to 15%).", "art": "Image_Card_Shredder", "affinity": "Light", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_SprintFire", "name": "Run And Gun", "description": "You can shoot while sprinting.", "art": "Image_Card_RunandGun", "affinity": "Wild", "category": "Mobility", "modes": [0, 2]},
+{"row": "Talent_StartingLine", "name": "On Your Mark…", "description": "When a horde is triggered, your team restores 7.5% Ammo and gains 10% Move Speed while firing, 15% Reload Speed, and 25% Swap Speed for 30 seconds.", "art": "Image_Card_OnYourMark", "affinity": "Light", "category": "Mobility", "modes": [0, 2, 1]},
+{"row": "Talent_Sunder", "name": "Sunder", "description": "Melee hits cause the target to take 3% increased damage, to a maximum of 15% increased damage.\n\nMelee hits that destroy Armor have a chance to create usable Makeshift Armor.", "art": "Image_Card_Sunder", "affinity": "Heavy", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_TeamAmmo", "name": "Ammo For All", "description": "+ 10% Team Ammo Capacity\n+ 3.5% Team Damage", "art": "Image_Card_AmmoForAll", "affinity": "Medium", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_TeamHealth", "name": "Well Fed", "description": "+ 10 Team Health", "art": "Image_Card_WellFed", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_TeamStamina", "name": "Mandatory Pt", "description": "+ 10% Team Stamina\n+ 10% Team Stamina Regen", "art": "Image_Card_MandatoryPT", "affinity": "Light", "category": "Mobility", "modes": [0, 2]},
+{"row": "Talent_TraumaRecovery", "name": "Fresh Bandage", "description": "At the start of each level, recover 15 Trauma Damage, then recover any missing Health.", "art": "Image_Card_FreshBandage", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_Triumph", "name": "Battle Lust", "description": "Melee kills heal 1 Health and 0.125 Trauma.", "art": "Image_Card_BattleLust", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Talent_TrophyHunter", "name": "Bounty Hunter", "description": "When you or your team kills a Mutation, gain 10 Copper (up to 300 per level).", "art": "Image_Card_BountyHunter", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_TrustFund", "name": "Hazard Pay", "description": "Gain 250 bonus Copper at the start of each level.", "art": "Image_Card_HazardPay", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Talent_UnlimitedSecondaries", "name": "Ammo Stash", "description": "Your secondary weapons have unlimited ammo.\nYour secondary weapons reload 20% slower.", "art": "Image_Card_AmmoStash", "affinity": "Wild", "category": "Offense", "modes": [0, 2, 1]},
+{"row": "Talent_UntoTheBreach", "name": "Amped Up", "description": "When a horde is triggered, your team recovers 20 Health.", "art": "Image_Card_AmpedUp", "affinity": "Medium", "category": "Defense", "modes": [0, 2]},
+{"row": "Talent_Vanguard", "name": "Vanguard", "description": "Melee kills heal 1 Health to yourself, and teammates within 10 meters.", "art": "Image_Card_Vanguard", "affinity": "Medium", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "Tinker", "name": "Magician'S Apprentice", "description": "You have an additional 10% chance to not consume Accessories when used.", "art": "Image_Card_Magician", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "TraumaResistance_01", "name": "Durable", "description": "+ 15% Trauma Resistance\n+ 10 Health\n+ 20% Fire Resistance", "art": "Image_Card_Durable", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "TraumaResistance_02", "name": "Body Armor", "description": "+ 20% Trauma Resistance", "art": "Image_Card_BodyArmor", "affinity": "Heavy", "category": "Defense", "modes": [0, 2, 1]},
+{"row": "TraumaResistance_03", "name": "Wooden Armor", "description": "+ 30% Trauma Resistance\n- 100% Fire Resistance", "art": "Image_Card_WoodenArmor", "affinity": "Heavy", "category": "Defense", "modes": [0, 2]},
+{"row": "UseSpeed_01", "name": "Screwdriver", "description": "+ 50% Use Speed\n+ 10% Stamina", "art": "Image_Card_Screwdriver", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "UseSpeed_02", "name": "Multitool", "description": "+ 75% Use Speed\n- 5% Damage Resistance", "art": "Image_Card_Multitool", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "UseSpeed_03", "name": "Headband Magnifier", "description": "+ 125% Use Speed\nWhen you take damage, you have a chance to be blinded for  1 second.", "art": "Image_Card_HeadbandMagnifier", "affinity": "Light", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "UtilityInventory_01", "name": "Belt Clip", "description": "+ 1 Quick Slot Inventory\n+ 10% Use Speed", "art": "Image_Card_BeltClip", "affinity": "Wild", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "UtilityInventory_02", "name": "Utility Belt", "description": "+ 2 Quick Slot Inventory", "art": "Image_Card_UtilityBelt", "affinity": "Wild", "category": "Utility", "modes": [0, 2, 1]},
+{"row": "UtilityInventory_03", "name": "Tool Belts", "description": "- 10% Health\n+ 1 Team Quick Slot Inventory", "art": "Image_Card_ToolBelts", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "WeakspotDamage_01", "name": "Ridden Slayer", "description": "+ 20% Weakspot Damage", "art": "Image_Card_RiddenSlayer", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "WeakspotDamage_02", "name": "Reckless Strategy", "description": "+ 30% Weakspot Damage\n- 5% Damage Resistance", "art": "Image_Card_RecklessStrategy", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "WeakspotDamage_03", "name": "Hyper-Focused", "description": "+ 50% Weakspot Damage\n- 40% Move Speed while shooting or melee attacking.", "art": "Image_Card_HyperFocused", "affinity": "Light", "category": "Offense", "modes": [0, 2]},
+{"row": "Weaponsmith", "name": "Weaponsmith", "description": "Allows the ability to unbolt attachments from weapons outside of Saferooms. Unbolting attachments costs 400 Copper.\nAdditional copies of Weaponsmith played reduce its cost by 100 Copper.", "art": "Image_Card_Weaponsmith", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "Scavenger_Ammo", "name": "Ammo Scavenger", "description": "You can sense nearby Ammo.\n\n1 additional Ammo crate spawn.", "art": "Image_Card_AmmoScavenger", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "Scavenger_Currency", "name": "Copper Scavenger", "description": "You can sense nearby Copper.\n\nMore Copper Piles spawn.", "art": "Image_Card_CopperScavenger", "affinity": "Wild", "category": "Utility", "modes": [0, 2]},
+{"row": "Scavenger_Offensive", "name": "Offensive Scavenger", "description": "You can sense nearby Offensive Accessories.\n\nMore Offensive Accessories spawn.", "art": "Image_Card_OffensiveScavenger", "affinity": "Heavy", "category": "Utility", "modes": [0, 2]},
+{"row": "Scavenger_Support", "name": "Support Scavenger", "description": "You can sense nearby Support Accessories.\n\nMore Support Accessories spawn.", "art": "Image_Card_SupportScavenger", "affinity": "Medium", "category": "Utility", "modes": [0, 2]},
+{"row": "Scavenger_Utility", "name": "Utility Scavenger", "description": "You can sense nearby Quick Accessories.\n\nMore Quick Accessories spawn.", "art": "Image_Card_UtilityScavenger", "affinity": "Light", "category": "Utility", "modes": [0, 2]},
+{"row": "Scavenger_Weapons", "name": "Weapon Scavenger", "description": "You can sense nearby weapons.\n\nMore weapons spawn.", "art": "Image_Card_WeaponScavenger", "affinity": "Medium", "category": "Utility", "modes": [0, 2]}
+]
+;
+const artwork = null;
+"use strict";
+const $ = id => document.getElementById(id);
+const modes = ["Campaign", "Swarm", "Training"];
+const colors = {Reflex:"#60b5ff", Discipline:"#ff756e", Brawn:"#74d395", Fortune:"#eacc64"};
+const affinities = {Light:"Reflex", Medium:"Discipline", Heavy:"Brawn", Wild:"Fortune"};
+const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+const key = "b4b.deckshare.v2";
+const hosted = location.protocol === "https:" || location.protocol === "http:";
+const storage = {saved:[], draft:null};
+const history = [];
+let mode = 0, deck = [], category = "", current = null, drag = null, timer;
+const cards = catalog.map((c, id) => ({...c, id, affinity:affinities[c.affinity]}));
+const byRow = new Map(cards.map(c => [c.row.toLowerCase(), c]));
+const images = new Map();
+
+function image(card) {
+  const id = artwork ? card.art : card.id;
+  if (!images.has(id)) images.set(id, artwork ? "data:image/webp;base64," + artwork[id] : artFor(card));
+  const pic = new Image();
+  pic.src = images.get(id);
+  pic.alt = "";
+  pic.loading = "lazy";
+  return pic;
+}
+
+function element(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+function button(text, action, cls, label) {
+  const node = element("button", text, cls);
+  if (label) node.setAttribute("aria-label", label);
+  node.onclick = action;
+  return node;
+}
+function notify(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => $("toast").hidden = true, 3000);
+}
+function encode(type, list) {
+  let hash = type, payload = "";
+  for (const id of list) {
+    payload += alphabet[id >> 6] + alphabet[id & 63];
+    hash = (hash * 257 + id + 1) % 65521;
+  }
+  return ["B4B2", type, payload, hash].join(".");
+}
+function decode(raw, preferred = mode) {
+  const code = raw.trim();
+  const fields = code.split(".");
+  let type, list;
+  if (fields[0] === "B4B1" && fields.length === 16) {
+    list = fields.slice(1).map(row => byRow.get(row.toLowerCase())?.id);
+    if (list.some(id => id === undefined)) throw Error("This deck includes an unknown or custom card.");
+    type = [preferred,0,1,2].find(m => list.every(id => cards[id].modes.includes(m)));
+  } else {
+    if (fields[0] !== "B4B2" || !/^[012]$/.test(fields[1])) throw Error("Paste a B4B2 or B4B1 deck ID.");
+    const payload = fields[2] || "";
+    if (payload.length > 30) throw Error("This deck has more than 15 cards. Open it in the game with Bigger Decks.");
+    if (fields.length > 4) throw Error("This deck uses custom cards. Open it in the game with Deck Share.");
+    if (!/^(?:[A-Za-z0-9_-]{2}){1,15}$/.test(payload)) throw Error("Check the card IDs and try again.");
+    type = Number(fields[1]);
+    list = [];
+    for (let i=0; i<payload.length; i+=2) {
+      list.push(alphabet.indexOf(payload[i])*64 + alphabet.indexOf(payload[i+1]));
+    }
+    if (encode(type,list) !== code) throw Error("The ID is incomplete or has a typo.");
+  }
+  if (list.some(id => !cards[id]?.modes.includes(type))) throw Error("A card is unavailable for this mode.");
+  if (new Set(list).size !== list.length) throw Error("The browser editor supports one copy of each card.");
+  return {mode:type, deck:list};
+}
+
+function snapshot() {
+  return {mode, deck:[...deck], name:$("name").value, id:current};
+}
+function persist() {
+  storage.draft = snapshot();
+  try {
+    localStorage.setItem(key, JSON.stringify(storage));
+    return true;
+  } catch {
+    notify("Browser storage unavailable. Download a JSON backup from My decks.");
+    return false;
+  }
+}
+function validate(entry, isDraft=false) {
+  if (!entry || typeof entry.name !== "string" || entry.name.length>50 ||
+      ![0,1,2].includes(entry.mode) || !Array.isArray(entry.deck) ||
+      (!isDraft && !entry.deck.length) || entry.deck.length>15 ||
+      new Set(entry.deck).size !== entry.deck.length ||
+      entry.deck.some(id => !Number.isInteger(id) || !cards[id]?.modes.includes(entry.mode))) {
+    throw Error("Invalid saved deck.");
+  }
+  return {name:entry.name, mode:entry.mode, deck:[...entry.deck], id:entry.id};
+}
+function apply(entry, remember=true, saveDraft=true) {
+  if (remember) history.push(snapshot());
+  mode = entry.mode;
+  deck = [...entry.deck];
+  $("name").value = entry.name || "";
+  current = entry.id ?? null;
+  refresh(saveDraft);
+  renderGrid();
+}
+function change(list) {
+  history.push(snapshot());
+  deck = list;
+  refresh();
+}
+function toggle(id) {
+  if (deck.includes(id)) change(deck.filter(n => n !== id));
+  else if (deck.length<15) change([...deck,id]);
+  else notify("Deck full. Remove a card to add another.");
+}
+function move(from, to) {
+  if (from<0 || from>=deck.length || to<0 || to>=deck.length || from===to) return;
+  const list = [...deck];
+  list.splice(to,0,list.splice(from,1)[0]);
+  change(list);
+}
+
+function effectText(card) {
+  const body = element("span","","effects");
+  const parts = card.description.split(/([+-]?\s*\d+(?:\.\d+)?%?)/g);
+  parts.forEach((text,index) => {
+    body.append(index%2 ? element("strong",text) : document.createTextNode(text));
+  });
+  return body;
+}
+function renderGrid() {
+  const query = $("search").value.trim().toLowerCase();
+  const scope = $("scope").value;
+  const order = $("sort").value;
+  const visible = cards.filter(c => c.modes.includes(mode) &&
+    (!category || c.category === category) && (!$("affinity").value || c.affinity === $("affinity").value) &&
+    (scope==="all" ? c.name+" "+c.description : c[scope]).toLowerCase().includes(query));
+  visible.sort((a,b) => a[order].localeCompare(b[order]) || a.name.localeCompare(b.name));
+  $("count").textContent = visible.length;
+  $("empty").hidden = !!visible.length;
+  const grid = document.createDocumentFragment();
+  for (const c of visible) {
+    const tile = element("article","","card");
+    tile.style.setProperty("--color",colors[c.affinity]);
+    const pick = button("",()=>toggle(c.id),"pick");
+    pick.dataset.card = c.id;
+    const art = element("span","","illustration");
+    art.append(image(c),element("span",c.affinity,"affinity"));
+    const label = element("span","","card-label");
+    label.append(element("b",c.name),element("small",c.category));
+    pick.append(art,label,effectText(c),element("span","+","add"));
+    tile.append(pick,button("",()=>details(c),"info","Details for "+c.name));
+    grid.append(tile);
+  }
+  $("grid").replaceChildren(grid);
+  updateSelection();
+}
+function updateSelection() {
+  for (const btn of $("grid").querySelectorAll(".pick")) {
+    const id = Number(btn.dataset.card), selected = deck.includes(id);
+    btn.setAttribute("aria-pressed",selected);
+    btn.setAttribute("aria-label",(selected?"Remove ":"Add ")+cards[id].name);
+    btn.lastChild.textContent = selected ? "✓" : "+";
+    btn.parentNode.classList.toggle("chosen",selected);
+  }
+}
+function refresh(saveDraft=true) {
+  if (history.length>100) history.shift();
+  $("undo").disabled = !history.length;
+  $("share").disabled = $("copy").disabled = $("clear").disabled = $("save").disabled = !deck.length;
+  $("size").textContent = deck.length+" / 15";
+  $("open-deck").textContent = "View deck · "+deck.length+" / 15";
+  $("saved-count").textContent = storage.saved.length || "";
+  $("meter").replaceChildren();
+  $("slots").replaceChildren();
+  for (let i=0; i<15; i++) {
+    const c = cards[deck[i]];
+    const marker = element("i");
+    const slot = element("li","",c?"filled":"blank");
+    slot.append(element("span",String(i+1).padStart(2,"0"),"number"));
+    if (c) {
+      marker.style.background = colors[c.affinity];
+      slot.style.setProperty("--color",colors[c.affinity]);
+      const up = button("↑",()=>move(i,i-1),"move","Move "+c.name+" up");
+      const down = button("↓",()=>move(i,i+1),"move","Move "+c.name+" down");
+      up.disabled = i===0;
+      down.disabled = i===deck.length-1;
+      slot.append(image(c),button(c.name,()=>details(c),"slot-name"),up,down,button("×",()=>toggle(c.id),"remove","Remove "+c.name));
+      slot.draggable = true;
+      slot.ondragstart = event => { drag=i; event.dataTransfer.setData("text/plain",String(i)); };
+      slot.ondragend = () => { drag=null; slot.classList.remove("drop"); };
+      slot.ondragover = event => { if (drag!==null) { event.preventDefault(); slot.classList.add("drop"); } };
+      slot.ondragleave = () => slot.classList.remove("drop");
+      slot.ondrop = event => { event.preventDefault(); slot.classList.remove("drop"); if (drag!==null) move(drag,i); drag=null; };
+    } else slot.append("Empty slot");
+    $("slots").append(slot);
+    $("meter").append(marker);
+  }
+  for (const btn of $("modes").children) btn.setAttribute("aria-pressed",Number(btn.dataset.mode)===mode);
+  updateSelection();
+  if (saveDraft) persist();
+}
+
+function modal(...children) {
+  $("content").replaceChildren(...children);
+  if (!$("modal").open) $("modal").showModal();
+}
+function close() { $("modal").close(); }
+function details(card) {
+  const hero = element("div","","detail");
+  hero.style.setProperty("--color",colors[card.affinity]);
+  hero.append(image(card),element("span",card.affinity+" · "+card.category,"affinity"),element("h2",card.name));
+  const selected = deck.includes(card.id);
+  const action = button(selected?"Remove from deck":"Add to deck",()=>{toggle(card.id);close();},"primary");
+  action.disabled = !selected && deck.length===15;
+  modal(hero,element("p",card.description),action);
+}
+function paste() {
+  const field = element("textarea");
+  field.placeholder = "Paste a deck ID here";
+  field.rows = 4;
+  field.maxLength = 8000;
+  const error = element("p");
+  error.id = "message";
+  error.setAttribute("role","alert");
+  const load = button("Load deck",()=>{
+    try {
+      const entry = decode(field.value);
+      apply(entry);
+      close();
+      notify(modes[mode]+" · "+deck.length+" cards loaded");
+    } catch (e) { error.textContent=e.message; }
+  },"primary");
+  field.oninput = () => { error.textContent=""; };
+  modal(element("h2","Paste ID"),field,error,load);
+  field.focus();
+}
+async function copy(list, asLink=false) {
+  const code = encode(list.mode,list.deck);
+  let value = code;
+  if (asLink) {
+    const url = new URL("deck.html", location.href);
+    url.searchParams.set("id",code);
+    value = url.href;
+  }
+  const label = asLink ? "Deck link" : "Deck ID";
+  try {
+    await navigator.clipboard.writeText(value);
+    notify(label+" copied");
+  } catch {
+    const field = element("textarea");
+    field.value = value;
+    field.readOnly = true;
+    modal(element("h2",label),field,element("p","Press Ctrl+C or ⌘C to copy."));
+    field.select();
+  }
+}
+function save() {
+  const entry = snapshot();
+  entry.name = entry.name.trim() || modes[mode]+" deck "+(storage.saved.length+1);
+  const old = storage.saved.findIndex(e => e.id===current);
+  if (old<0) {
+    current = entry.id = crypto.randomUUID();
+    storage.saved.unshift(entry);
+  } else storage.saved[old] = entry;
+  $("name").value = entry.name;
+  $("saved-count").textContent = storage.saved.length;
+  if (persist()) notify("Saved to My decks");
+}
+function backup() {
+  const data = JSON.stringify({version:2,decks:storage.saved.map(e=>({name:e.name,code:encode(e.mode,e.deck)}))},null,2);
+  const link = element("a");
+  link.href = URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  link.download = "Deck Share.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+async function restore() {
+  const file = $("restore").files[0];
+  $("restore").value="";
+  if (!file) return;
+  try {
+    if (file.size>1000000) throw Error();
+    const data = JSON.parse(await file.text());
+    if (data.version!==2 || !Array.isArray(data.decks)) throw Error();
+    const entries = data.decks.map(e => validate({...decode(e.code),name:e.name,id:crypto.randomUUID()}));
+    const existing = new Set(storage.saved.map(e=>JSON.stringify([e.name,e.mode,e.deck])));
+    for (const e of entries) {
+      const signature = JSON.stringify([e.name,e.mode,e.deck]);
+      if (!existing.has(signature)) storage.saved.push(e);
+      existing.add(signature);
+    }
+    persist();
+    library();
+  } catch { modal(element("h2","My decks"),element("p","Invalid backup file. Choose a Deck Share JSON backup."),button("Back",library,"light")); }
+}
+function library() {
+  const list = element("div");
+  for (const entry of storage.saved) {
+    const item = element("div","","saved");
+    const load = button(entry.name,()=>{apply(entry);close();},"load");
+    load.append(element("small",modes[entry.mode]+" · "+entry.deck.length+" cards"));
+    const remove = button("Delete",()=>{
+      modal(element("h2","Delete deck?"),element("p",entry.name),button("Cancel",library,"light"),
+        button("Delete",()=>{
+          storage.saved = storage.saved.filter(e=>e.id!==entry.id);
+          if (current===entry.id) current=null;
+          persist();
+          library();
+        },"primary"));
+    });
+    item.append(load,button("Copy ID",()=>copy(entry)),remove);
+    list.append(item);
+  }
+  if (!storage.saved.length) list.append(element("p","Save a deck to keep it in this browser."));
+  const actions = element("div","","row-actions");
+  actions.append(button("Restore JSON",()=>$("restore").click(),"light"),button("Download JSON",backup,"light"),
+    button("New deck",()=>{apply({mode,deck:[]});close();},"primary"));
+  modal(element("h2","My decks"),list,actions);
+  $("saved-count").textContent = storage.saved.length || "";
+}
+
+for (const type of ["","Offense","Defense","Mobility","Utility"]) {
+  const btn = button(type||"All",()=>{
+    category = type;
+    for (const node of $("categories").children) node.setAttribute("aria-pressed",node===btn);
+    renderGrid();
+  });
+  btn.setAttribute("aria-pressed",!type);
+  $("categories").append(btn);
+}
+for (const btn of $("modes").children) btn.onclick = () => {
+  const next = Number(btn.dataset.mode);
+  if (next===mode) return;
+  const filtered = deck.filter(id=>cards[id].modes.includes(next));
+  const removed = deck.length-filtered.length;
+  apply({mode:next,deck:filtered,name:$("name").value});
+  if (removed) notify(removed+" unavailable cards removed. Undo to restore.");
+};
+$("reset").onclick = () => {
+  $("search").value=$("affinity").value="";
+  $("scope").value="all";
+  $("categories").firstChild.click();
+};
+$("search").oninput = $("scope").onchange = $("affinity").onchange = $("sort").onchange = renderGrid;
+$("name").oninput = persist;
+$("clear").onclick = ()=>change([]);
+$("undo").onclick = ()=>apply(history.pop(),false);
+$("paste").onclick = paste;
+$("save").onclick = save;
+$("copy").onclick = ()=>copy(snapshot());
+$("share").hidden = !hosted;
+$("share").onclick = ()=>copy(snapshot(),true);
+$("library").onclick = library;
+$("restore").onchange = restore;
+$("close").onclick = close;
+$("open-deck").onclick = ()=>$("editor").classList.add("visible");
+$("close-deck").onclick = ()=>$("editor").classList.remove("visible");
+try {
+  const state = JSON.parse(localStorage.getItem(key));
+  if (state) {
+    storage.saved = state.saved.map(e=>validate(e));
+    const draft = validate(state.draft,true);
+    apply(draft,false);
+  } else { refresh(); renderGrid(); }
+} catch {
+  notify("Saved library unavailable. Restore a JSON backup from My decks.");
+  renderGrid();
+  $("size").textContent = "0 / 15";
+}
+
+const sharedId = new URLSearchParams(location.search).get("id");
+if (sharedId !== null) {
+  try {
+    const shared = decode(sharedId);
+    apply(shared,true,false);
+    notify(modes[mode]+" · "+deck.length+" cards loaded");
+  } catch (error) {
+    notify(error.message);
+  }
+}
+
+</script>
+</body>
+</html>
