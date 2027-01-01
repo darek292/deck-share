@@ -134,6 +134,17 @@ textarea { width:100%; resize:vertical; padding:12px; border:1px solid #4a5254; 
 .saved { display:flex; align-items:center; gap:5px; border-bottom:1px solid var(--line); padding:10px 0 }
 .saved .load { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere }
 .saved small { display:block; color:var(--muted); font-weight:400 }
+.import-hint { font-size:13px; margin:12px 0 0; color:var(--muted) }
+.import-list { max-height:44dvh; overflow:auto; scrollbar-width:thin }
+.import-controls { display:flex; align-items:center; gap:5px; flex-wrap:wrap; padding:10px 0; font-size:13px }
+.import-controls button { padding:6px 8px; color:var(--gold) }
+.import-controls p { margin:0 0 0 auto }
+.import-row { display:flex; align-items:center; gap:12px; padding:10px 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.import-row:has(input) { cursor:pointer }
+.import-row:has(input):hover { background:#ffffff08 }
+.import-row input { flex-shrink:0; margin:0; width:18px; height:18px; accent-color:var(--gold); cursor:pointer }
+.import-row small { display:block; color:var(--muted) }
+.import-row:not(:has(input)) { color:var(--muted) }
 #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:8; padding:12px 20px; width:max-content; max-width:94vw; border-radius:8px; background:var(--paper); color:#121719; box-shadow:0 6px 18px #0006; font-weight:600 }
 @media (max-width:1100px) {
   #grid { grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:12px }
@@ -237,7 +248,7 @@ textarea { width:100%; resize:vertical; padding:12px; border:1px solid #4a5254; 
 <button id="open-deck" class="primary">View deck</button>
 <dialog id="modal"><button id="close" aria-label="Close dialog">×</button><div id="content"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<input type="file" id="restore" accept=".json,application/json" hidden>
+<input type="file" id="restore" accept=".json,application/json" multiple hidden>
 <script>
 // Shared silhouettes, printed over a different halftone pattern on each card.
 const symbols = {
@@ -806,24 +817,107 @@ function backup() {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
-async function restore() {
-  const file = $("restore").files[0];
-  $("restore").value="";
-  if (!file) return;
-  try {
-    if (file.size>1000000) throw Error();
-    const data = JSON.parse(await file.text());
-    if (data.version!==2 || !Array.isArray(data.decks)) throw Error();
-    const entries = data.decks.map(e => validate({...decode(e.code),name:e.name,id:crypto.randomUUID()}));
-    const existing = new Set(storage.saved.map(e=>JSON.stringify([e.name,e.mode,e.deck])));
-    for (const e of entries) {
-      const signature = JSON.stringify([e.name,e.mode,e.deck]);
-      if (!existing.has(signature)) storage.saved.push(e);
-      existing.add(signature);
+function profileDeck(preset) {
+  const type = ["pvE","pvP","solo"].indexOf(preset.type);
+  if (type<0 || !Array.isArray(preset.cards)) throw Error("Unsupported deck type");
+  if (preset.cards.length>15) throw Error("Over 15 cards");
+  const ids = preset.cards.map(handle => {
+    const row = typeof handle==="string" && handle.match(/(?:^|,)\s*RowName="([A-Za-z0-9_]+)"\s*\)$/);
+    if (!row) throw Error("Invalid card reference");
+    const card = byRow.get(row[1].toLowerCase());
+    if (!card) throw Error("Custom or unknown card");
+    if (!card.modes.includes(type)) throw Error("Card unavailable in this mode");
+    return card.id;
+  });
+  if (!ids.length) throw Error("Empty deck");
+  if (new Set(ids).size!==ids.length) throw Error("Duplicate cards");
+  return validate({name:preset.name?.trim() || modes[type]+" deck",mode:type,deck:ids});
+}
+
+async function readDecks(file) {
+  if (file.size>16*1024*1024) throw Error("File exceeds 16 MB");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let encoding = "utf-8";
+  if (bytes[0]===0xff && bytes[1]===0xfe) encoding="utf-16le";
+  if (bytes[0]===0xfe && bytes[1]===0xff) encoding="utf-16be";
+  const data = JSON.parse(new TextDecoder(encoding,{fatal:true}).decode(bytes));
+  if (data?.version===2 && Array.isArray(data.decks)) {
+    return data.decks.map(e=>validate({...decode(e.code),name:e.name}));
+  }
+  const groups = [data?.offlineData?.decks,data?.onlineDataCache?.decks].filter(Array.isArray);
+  if (!groups.length) throw Error("Choose PlayerProfileSettings.json or a Deck Share backup");
+  return groups.flat().map(preset=>{
+    try { return profileDeck(preset); }
+    catch (error) {
+      const name = typeof preset?.name==="string" ? preset.name.slice(0,50) : "Unnamed deck";
+      return {name,reason:error.message};
     }
-    persist();
+  });
+}
+
+async function restore() {
+  const files = [...$("restore").files];
+  $("restore").value="";
+  if (!files.length) return;
+  const list = element("div","","import-list");
+  const choices = [];
+  const signature = e=>JSON.stringify([e.name,e.mode,e.deck]);
+  const existing = new Set(storage.saved.map(signature));
+  let skipped=0, duplicates=0;
+  for (const file of files) {
+    let entries;
+    try { entries=await readDecks(file); }
+    catch {
+      entries=[{name:"Unreadable file",reason:"Select a game profile JSON or a Deck Share backup"}];
+    }
+    for (const entry of entries) {
+      const row = element("label","","import-row");
+      const details = element("span",entry.name);
+      if (entry.reason) {
+        skipped++;
+        details.append(element("small",entry.reason));
+      } else if (existing.has(signature(entry))) {
+        duplicates++;
+        details.append(element("small","Already in this library or selection"));
+      } else {
+        existing.add(signature(entry));
+        const box = element("input");
+        box.type="checkbox";
+        box.checked=true;
+        choices.push({box,entry});
+        row.append(box);
+        details.append(element("small",modes[entry.mode]+" · "+entry.deck.length+" cards"));
+      }
+      row.append(details);
+      list.append(row);
+    }
+  }
+  const count=element("p");
+  count.setAttribute("role","status");
+  const add=button("",()=>{
+    const selected=choices.filter(c=>c.box.checked);
+    for (const {entry} of selected) storage.saved.push({...entry,id:crypto.randomUUID()});
+    if (persist()) notify("Imported "+selected.length+" deck"+(selected.length===1?"":"s"));
     library();
-  } catch { modal(element("h2","My decks"),element("p","Invalid backup file. Choose a Deck Share JSON backup."),button("Back",library,"light")); }
+  },"primary");
+  function update() {
+    const n=choices.filter(c=>c.box.checked).length;
+    add.textContent="Import "+n+" deck"+(n===1?"":"s");
+    add.disabled=!n;
+    count.textContent=[n+" selected",duplicates&&duplicates+" duplicates",skipped&&skipped+" skipped"].filter(Boolean).join(" · ");
+  }
+  function select(checked) {
+    for (const c of choices) c.box.checked=checked;
+    update();
+  }
+  list.onchange=update;
+  const controls=element("div","","import-controls");
+  if (choices.length) controls.append(button("Select all",()=>select(true)),button("Deselect all",()=>select(false)));
+  controls.append(count);
+  const actions=element("div","","row-actions");
+  actions.append(button("Cancel",library,"light"),add);
+  update();
+  modal(element("h2","Import decks"),controls,list,actions);
 }
 function library() {
   const list = element("div");
@@ -845,9 +939,10 @@ function library() {
   }
   if (!storage.saved.length) list.append(element("p","Save a deck to keep it in this browser."));
   const actions = element("div","","row-actions");
-  actions.append(button("Restore JSON",()=>$("restore").click(),"light"),button("Download JSON",backup,"light"),
+  actions.append(button("Import JSON",()=>$("restore").click(),"light"),button("Download JSON",backup,"light"),
     button("New deck",()=>{apply({mode,deck:[]});close();},"primary"));
-  modal(element("h2","My decks"),list,actions);
+  const hint=element("p","Choose PlayerProfileSettings.json from a Steam save or backup, or a Deck Share JSON backup. Only your selected decks are saved in this browser.","import-hint");
+  modal(element("h2","My decks"),list,actions,hint);
   $("saved-count").textContent = storage.saved.length || "";
 }
 
